@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meteorologia e Paisagens - OpenWeatherMap + Unsplash</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #0f172a;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            transition: background-image 0.8s ease-in-out;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.58) 0%, rgba(15, 23, 42, 0.78) 100%);
+            z-index: 0;
+        }
+
+        /* Navbar */
+        .navbar {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 740px;
+            margin-top: 24px;
+            padding: 12px 18px;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+            flex-wrap: wrap;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 6px;
+        }
+
+        .nav-btn {
+            padding: 8px 16px;
+            border-radius: 999px;
+            border: none;
+            background: transparent;
+            color: rgba(248, 250, 252, 0.75);
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 13.5px;
+            transition: all 0.2s ease;
+        }
+
+        .nav-btn:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .nav-btn.active {
+            background: #f59e0b;
+            color: #0f172a;
+            box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+        }
+
+        .search-box {
+            display: flex;
+            gap: 6px;
+            flex: 1;
+            max-width: 300px;
+        }
+
+        input {
+            flex: 1;
+            padding: 8px 16px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            font-size: 13.5px;
+            outline: none;
+            width: 100%;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        input:focus {
+            border-color: rgba(245, 158, 11, 0.7);
+            background: rgba(255, 255, 255, 0.13);
+        }
+
+        input::placeholder {
+            color: rgba(248, 250, 252, 0.55);
+        }
+
+        .btn-search {
+            padding: 8px 18px;
+            border-radius: 999px;
+            border: none;
+            background: #f59e0b;
+            color: #0f172a;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 13.5px;
+            transition: transform 0.15s ease, background 0.2s ease;
+        }
+
+        .btn-search:hover {
+            background: #fbbf24;
+            transform: translateY(-1px);
+        }
+
+        /* Container Principal */
+        .main-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 740px;
+            margin: 22px auto 32px;
+            padding: 0 16px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card {
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            padding: 34px;
+            border-radius: 28px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+            width: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        /* Vista: Tempo */
+        .current-weather-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .weather-icon {
+            width: 96px;
+            height: 96px;
+            filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.25));
+        }
+
+        .temp {
+            font-size: 52px;
+            font-weight: 800;
+            line-height: 1.05;
+            margin: 0;
+            letter-spacing: -0.03em;
+        }
+
+        .description {
+            font-size: 17px;
+            text-transform: capitalize;
+            margin: 6px 0;
+            color: #fbbf24;
+            font-weight: 500;
+        }
+
+        .details {
+            font-size: 13.5px;
+            color: rgba(248, 250, 252, 0.8);
+        }
+
+        /* Sem barra superior de separação */
+        .chart-section {
+            padding-top: 12px;
+            margin-top: 24px;
+        }
+
+        .chart-section h3 {
+            margin: 0 0 16px;
+            font-size: 15px;
+            font-weight: 600;
+            color: rgba(248, 250, 252, 0.85);
+            letter-spacing: 0.01em;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 245px;
+            width: 100%;
+        }
+
+        /* Vista: Carrossel de Fotos */
+        .carousel-container {
+            position: relative;
+            width: 100%;
+            height: 390px;
+            border-radius: 20px;
+            overflow: hidden;
+            background: rgba(0, 0, 0, 0.25);
+            margin-top: 16px;
+        }
+
+        .carousel-slide {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: opacity 0.4s ease;
+        }
+
+        .carousel-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(8px);
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s, transform 0.15s;
+        }
+
+        .carousel-btn:hover {
+            background: #f59e0b;
+            color: #0f172a;
+            transform: translateY(-50%) scale(1.06);
+        }
+
+        .carousel-prev { left: 16px; }
+        .carousel-next { right: 16px; }
+
+        .carousel-caption {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 16px 20px;
+            background: linear-gradient(transparent, rgba(15, 23, 42, 0.88));
+            font-size: 13px;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .carousel-dots {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.28);
+            cursor: pointer;
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .dot.active {
+            background: #f59e0b;
+            transform: scale(1.25);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .error {
+            color: #fecaca;
+            font-size: 14px;
+            background: rgba(239, 68, 68, 0.22);
+            padding: 14px 18px;
+            border-radius: 14px;
+        }
+
+        @media (max-width: 600px) {
+            .navbar {
+                border-radius: 22px;
+                margin: 14px auto 0;
+                width: calc(100% - 24px);
+            }
+            .nav-tabs {
+                justify-content: center;
+            }
+            .search-box {
+                max-width: 100%;
+            }
+            .card {
+                padding: 22px 18px;
+                border-radius: 22px;
+            }
+            .carousel-container {
+                height: 265px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Barra de Navegação -->
+    <nav class="navbar">
+        <div class="nav-tabs">
+            <button id="tab-tempo" class="nav-btn active" onclick="mudarAba('tempo')">☀️ Tempo (5 Dias)</button>
+            <button id="tab-fotos" class="nav-btn" onclick="mudarAba('fotos')">📸 Fotos do Local</button>
+        </div>
+
+        <div class="search-box">
+            <input type="text" id="cidade-input" list="lista-cidades" value="Paris" placeholder="Escreve ou escolhe um lugar...">
+            <datalist id="lista-cidades">
+                <option value="Paris">
+                <option value="Lisboa">
+                <option value="Porto">
+                <option value="Londres">
+                <option value="Madrid">
+                <option value="Nova Iorque">
+                <option value="Tóquio">
+                <option value="Rio de Janeiro">
+            </datalist>
+            <button class="btn-search" onclick="pesquisarLugar()">Ir</button>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <!-- Secção: Tempo + Gráfico 5 Dias -->
+        <div id="view-tempo" class="card">
+            <div id="weather-content">
+                <p>A carregar dados...</p>
+            </div>
+            <div id="chart-container" class="chart-section hidden">
+                <h3>Previsão de Temperatura para os Próximos 5 Dias (°C)</h3>
+                <div class="chart-wrapper">
+                    <canvas id="forecastChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Secção: Carrossel de Fotos -->
+        <div id="view-fotos" class="card hidden">
+            <h1 id="gallery-title">Fotos de Paris</h1>
+            <p id="gallery-status" style="font-size: 14px; opacity: 0.75; margin-top: 0;">A carregar galeria...</p>
+
+            <div id="carousel-wrapper" class="hidden">
+                <div class="carousel-container">
+                    <img id="carousel-img" class="carousel-slide" src="" alt="Foto do local">
+                    <button class="carousel-btn carousel-prev" onclick="mudarSlide(-1)">❮</button>
+                    <button class="carousel-btn carousel-next" onclick="mudarSlide(1)">❯</button>
+                    <div class="carousel-caption">
+                        <span id="carousel-author"></span>
+                        <span id="carousel-counter"></span>
+                    </div>
+                </div>
+                <div id="carousel-dots" class="carousel-dots"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const openWeatherKey = '5ce8eeac5cdb70ce99ec7f1514a00cc8';
+        const unsplashKey = 'TxTYvI_q5tn6BO7fMrhsmP_8o5KRyN6915c8qw8hK-k';
+
+        let chartInstance = null;
+        let fotosLista = [];
+        let slideAtual = 0;
+
+        function mudarAba(aba) {
+            const viewTempo = document.getElementById('view-tempo');
+            const viewFotos = document.getElementById('view-fotos');
+            const tabTempo = document.getElementById('tab-tempo');
+            const tabFotos = document.getElementById('tab-fotos');
+
+            if (aba === 'tempo') {
+                viewTempo.classList.remove('hidden');
+                viewFotos.classList.add('hidden');
+                tabTempo.classList.add('active');
+                tabFotos.classList.remove('active');
+            } else {
+                viewTempo.classList.add('hidden');
+                viewFotos.classList.remove('hidden');
+                tabTempo.classList.remove('active');
+                tabFotos.classList.add('active');
+            }
+        }
+
+        async function carregarFotos(lugar) {
+            const galleryTitle = document.getElementById('gallery-title');
+            const galleryStatus = document.getElementById('gallery-status');
+            const carouselWrapper = document.getElementById('carousel-wrapper');
+
+            galleryTitle.textContent = `Paisagens de ${lugar}`;
+            galleryStatus.textContent = 'A procurar fotografias...';
+            galleryStatus.classList.remove('hidden');
+            carouselWrapper.classList.add('hidden');
+
+            const urlUnsplash = `https://api.unsplash.com/search/photos?query=${encodeURIComponent(lugar + ' city landmark')}&orientation=landscape&per_page=8&client_id=${unsplashKey}`;
+
+            try {
+                const resposta = await fetch(urlUnsplash);
+                const dados = await resposta.json();
+
+                if (dados.results && dados.results.length > 0) {
+                    fotosLista = dados.results;
+                    slideAtual = 0;
+
+                    document.body.style.backgroundImage = `url('${fotosLista[0].urls.regular}')`;
+
+                    galleryStatus.classList.add('hidden');
+                    carouselWrapper.classList.remove('hidden');
+                    renderizarDots();
+                    atualizarCarrossel();
+                } else {
+                    galleryStatus.textContent = 'Não foram encontradas fotografias para este local.';
+                }
+            } catch (erro) {
+                console.error('Erro ao carregar imagens do Unsplash:', erro);
+                galleryStatus.textContent = 'Erro ao carregar a galeria de fotos.';
+            }
+        }
+
+        function renderizarDots() {
+            const dotsContainer = document.getElementById('carousel-dots');
+            dotsContainer.innerHTML = '';
+            fotosLista.forEach((_, index) => {
+                const dot = document.createElement('span');
+                dot.className = 'dot' + (index === slideAtual ? ' active' : '');
+                dot.onclick = () => {
+                    slideAtual = index;
+                    atualizarCarrossel();
+                };
+                dotsContainer.appendChild(dot);
+            });
+        }
+
+        function mudarSlide(direcao) {
+            if (fotosLista.length === 0) return;
+            slideAtual = (slideAtual + direcao + fotosLista.length) % fotosLista.length;
+            atualizarCarrossel();
+        }
+
+        function atualizarCarrossel() {
+            const foto = fotosLista[slideAtual];
+            document.getElementById('carousel-img').src = foto.urls.regular;
+            document.getElementById('carousel-author').textContent = `Foto por: ${foto.user.name}`;
+            document.getElementById('carousel-counter').textContent = `${slideAtual + 1} / ${fotosLista.length}`;
+
+            const dots = document.querySelectorAll('.dot');
+            dots.forEach((d, idx) => {
+                d.classList.toggle('active', idx === slideAtual);
+            });
+        }
+
+        async function obterTempoEPrevisao(lugar) {
+            const content = document.getElementById('weather-content');
+            const chartContainer = document.getElementById('chart-container');
+            content.innerHTML = `<p>A procurar meteorologia para ${lugar}...</p>`;
+            chartContainer.classList.add('hidden');
+
+            const key = openWeatherKey.trim();
+            const urlCurrent = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(lugar)}&units=metric&lang=pt&appid=${key}`;
+            const urlForecast = `https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(lugar)}&units=metric&lang=pt&appid=${key}`;
+
+            try {
+                const [resCurrent, resForecast] = await Promise.all([
+                    fetch(urlCurrent),
+                    fetch(urlForecast)
+                ]);
+
+                const dadosCurrent = await resCurrent.json();
+                const dadosForecast = await resForecast.json();
+
+                if (!resCurrent.ok) {
+                    throw new Error(`Erro ${resCurrent.status}: ${dadosCurrent.message}`);
+                }
+
+                const temp = Math.round(dadosCurrent.main.temp);
+                const descricao = dadosCurrent.weather[0].description;
+                const codigoIcone = dadosCurrent.weather[0].icon;
+                const humidade = dadosCurrent.main.humidity;
+                const vento = Math.round(dadosCurrent.wind.speed * 3.6);
+                const urlIcone = `https://openweathermap.org/img/wn/${codigoIcone}@2x.png`;
+
+                content.innerHTML = `
+                    <h1>${dadosCurrent.name}, ${dadosCurrent.sys.country}</h1>
+                    <div class="current-weather-header">
+                        <img class="weather-icon" src="${urlIcone}" alt="${descricao}">
+                        <div>
+                            <div class="temp">${temp}°C</div>
+                            <div class="description">${descricao}</div>
+                            <div class="details">Humidade: ${humidade}% • Vento: ${vento} km/h</div>
+                        </div>
+                    </div>
+                `;
+
+                if (resForecast.ok && dadosForecast.list) {
+                    desenharGrafico5Dias(dadosForecast.list);
+                    chartContainer.classList.remove('hidden');
+                }
+
+            } catch (erro) {
+                content.innerHTML = `
+                    <h1>${lugar}</h1>
+                    <p class="error">${erro.message}</p>
+                `;
+            }
+        }
+
+        function desenharGrafico5Dias(listaPrevisoes) {
+            const diasMap = {};
+
+            listaPrevisoes.forEach(item => {
+                const dataObj = new Date(item.dt * 1000);
+                const diaLabel = dataObj.toLocaleDateString('pt-PT', { weekday: 'short', day: '2-digit', month: '2-digit' });
+
+                if (!diasMap[diaLabel]) {
+                    diasMap[diaLabel] = {
+                        temps: [],
+                        icon: item.weather[0].icon
+                    };
+                }
+                diasMap[diaLabel].temps.push(item.main.temp);
+            });
+
+            const labels = Object.keys(diasMap).slice(0, 5);
+            const maxTemps = labels.map(dia => Math.round(Math.max(...diasMap[dia].temps)));
+            const minTemps = labels.map(dia => Math.round(Math.min(...diasMap[dia].temps)));
+
+            const ctx = document.getElementById('forecastChart').getContext('2d');
+
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Máxima (°C)',
+                            data: maxTemps,
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.18)',
+                            borderWidth: 3,
+                            pointBackgroundColor: '#f59e0b',
+                            pointRadius: 5,
+                            tension: 0.38,
+                            fill: false
+                        },
+                        {
+                            label: 'Mínima (°C)',
+                            data: minTemps,
+                            borderColor: '#38bdf8',
+                            backgroundColor: 'rgba(56, 189, 248, 0.18)',
+                            borderWidth: 3,
+                            pointBackgroundColor: '#38bdf8',
+                            pointRadius: 5,
+                            tension: 0.38,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#f8fafc',
+                                font: { size: 13 }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: 'rgba(248, 250, 252, 0.8)' },
+                            grid: { display: false }
+                        },
+                        y: {
+                            ticks: {
+                                color: 'rgba(248, 250, 252, 0.8)',
+                                callback: value => value + '°C'
+                            },
+                            grid: { color: 'rgba(255, 255, 255, 0.06)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function pesquisarLugar() {
+            const lugar = document.getElementById('cidade-input').value.trim();
+            if (!lugar) return;
+
+            carregarFotos(lugar);
+            obterTempoEPrevisao(lugar);
+        }
+
+        const inputCidade = document.getElementById('cidade-input');
+        inputCidade.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') pesquisarLugar();
+        });
+        inputCidade.addEventListener('change', pesquisarLugar);
+
+        window.onload = pesquisarLugar;
+    </script>
+
+</body>
+</html>
